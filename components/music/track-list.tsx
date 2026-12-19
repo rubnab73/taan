@@ -1,5 +1,6 @@
 "use client";
 
+import { LikeButton } from "@/components/music/like-button";
 import type { ReactNode } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -73,6 +74,7 @@ export function TrackList({
                         }
                         endContent={
                             <HStack gap={2} vAlign="center">
+                                <LikeButton trackId={track.id} />
                                 {renderActions?.(track)}
                                 <Text color="secondary" size="xsm" hasTabularNumbers>
                                     {formatDuration(track.durationSeconds)}

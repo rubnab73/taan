@@ -1,13 +1,8 @@
 "use client";
 
-
-import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
-import { useAuth } from "@/components/providers/auth-provider";
-import { GlobalPlayer } from "@/components/player/global-player";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import {
@@ -16,26 +11,28 @@ import {
     SideNavItem,
     SideNavSection,
 } from "@astryxdesign/core/SideNav";
-
+import { Text } from "@astryxdesign/core/Text";
 import {
     Compass,
     Heart,
     Home,
     Library,
     LogIn,
+    LogOut,
     Music2,
     Search,
     ShieldCheck,
     User,
 } from "lucide-react";
+import { GlobalPlayer } from "@/components/player/global-player";
+import { useAuth } from "@/components/providers/auth-provider";
 
 type TaanShellProps = {
     children: ReactNode;
 };
 
-export function TaanShell({ children }: TaanShellProps) {
+function TaanSideNav() {
     const pathname = usePathname();
-
     const router = useRouter();
     const { user, profile, logout } = useAuth();
 
@@ -44,7 +41,7 @@ export function TaanShell({ children }: TaanShellProps) {
         router.push("/login");
     };
 
-    const sideNav = (
+    return (
         <SideNav
             collapsible
             header={
@@ -59,7 +56,9 @@ export function TaanShell({ children }: TaanShellProps) {
             footer={
                 <SideNavSection title="Account" isHeaderHidden>
                     <SideNavItem
-                        label={user ? profile?.displayName || user.name || "Profile" : "Profile"}
+                        label={
+                            user ? profile?.displayName || user.name || "Profile" : "Profile"
+                        }
                         href="/profile"
                         as={Link}
                         icon={<User size={18} />}
@@ -132,14 +131,25 @@ export function TaanShell({ children }: TaanShellProps) {
             </SideNavSection>
         </SideNav>
     );
+}
 
+export function TaanShell({ children }: TaanShellProps) {
     return (
-        <AppShell sideNav={sideNav} height="fill">
+        <AppShell
+            sideNav={
+                <Suspense fallback={<SideNav header={<SideNavHeading heading="Taan" icon={<Music2 size={20} />} />}>{null}</SideNav>}>
+                    <TaanSideNav />
+                </Suspense>
+            }
+            height="fill"
+        >
             <Layout
                 height="fill"
                 content={
                     <LayoutContent isScrollable padding={6}>
-                        {children}
+                        <Suspense fallback={<Text color="secondary">Loading...</Text>}>
+                            {children}
+                        </Suspense>
                     </LayoutContent>
                 }
                 footer={

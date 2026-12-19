@@ -1,5 +1,6 @@
 "use client";
 
+import { LikeButton } from "@/components/music/like-button";
 import { useEffect, useRef } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -163,6 +164,7 @@ export function GlobalPlayer() {
                                 {currentTrack.artistName}
                             </Text>
                         </VStack>
+                        <LikeButton trackId={currentTrack.id} />
                     </>
                 ) : (
                     <VStack gap={0} className="min-w-0">
