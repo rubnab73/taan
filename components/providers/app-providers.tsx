@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Theme } from "@astryxdesign/core/theme";
@@ -25,7 +26,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     return (
         <QueryClientProvider client={queryClient}>
             <Theme theme={taanTheme} mode="dark">
-                {children}
+                <AuthProvider>{children}</AuthProvider>
             </Theme>
         </QueryClientProvider>
     );
