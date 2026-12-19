@@ -46,7 +46,7 @@ export function GlobalPlayer() {
     const playNext = usePlayerStore((s) => s.playNext);
     const playPrevious = usePlayerStore((s) => s.playPrevious);
 
-    // Load new track source when currentTrack changes
+    // Load source and sync play/pause in one effect (prevents AbortError race)
     useEffect(() => {
         const audio = audioRef.current;
         if (!audio) return;
@@ -58,23 +58,30 @@ export function GlobalPlayer() {
             return;
         }
 
-        if (audio.src !== currentTrack.audioUrl) {
-            audio.src = currentTrack.audioUrl;
-            audio.currentTime = 0;
-        }
-    }, [currentTrack]);
+        const resolvedUrl = new URL(
+            currentTrack.audioUrl,
+            window.location.origin
+        ).href;
 
-    // Sync play/pause state with the native <audio> element
-    useEffect(() => {
-        const audio = audioRef.current;
-        if (!audio || !currentTrack) return;
+        if (audio.src !== resolvedUrl) {
+            audio.src = resolvedUrl;
+        }
 
         if (isPlaying) {
-            audio.play().catch(() => setIsPlaying(false));
+            const playPromise = audio.play();
+            if (playPromise !== undefined) {
+                playPromise.catch((err: unknown) => {
+                    if (err instanceof DOMException && err.name === "AbortError") {
+                        return;
+                    }
+                    console.error("Audio playback failed:", err);
+                    setIsPlaying(false);
+                });
+            }
         } else {
             audio.pause();
         }
-    }, [isPlaying, currentTrack, setIsPlaying]);
+    }, [currentTrack, isPlaying, setIsPlaying]);
 
     // Sync volume & mute
     useEffect(() => {
@@ -143,7 +150,10 @@ export function GlobalPlayer() {
                     }
                 }}
                 onEnded={handleEnded}
-                onError={() => setIsPlaying(false)}
+                onError={(e) => {
+                    console.error("Audio element error:", e.currentTarget.error);
+                    setIsPlaying(false);
+                }}
             />
 
             {/* Left: Now Playing */}

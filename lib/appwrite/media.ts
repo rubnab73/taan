@@ -7,7 +7,7 @@ function buildStorageViewUrl(bucketId: string, fileId: string): string {
 }
 
 export function getAudioUrl(fileId: string): string {
-    return buildStorageViewUrl(APPWRITE_CONFIG.audioBucketId, fileId);
+    return `/api/audio/${encodeURIComponent(fileId)}`;
 }
 
 export function getArtworkUrl(fileId?: string | null): string | undefined {
