@@ -1,5 +1,6 @@
 "use client";
 
+import { GlobalPlayer } from "@/components/player/global-player";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,7 +12,7 @@ import {
     SideNavItem,
     SideNavSection,
 } from "@astryxdesign/core/SideNav";
-import { Text } from "@astryxdesign/core/Text";
+
 import {
     Compass,
     Heart,
@@ -123,9 +124,7 @@ export function TaanShell({ children }: TaanShellProps) {
                 }
                 footer={
                     <LayoutFooter hasDivider padding={3}>
-                        <Text color="secondary">
-                            Player bar mounts here in Step 8.
-                        </Text>
+                        <GlobalPlayer />
                     </LayoutFooter>
                 }
             />
