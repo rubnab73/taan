@@ -1,6 +1,6 @@
 "use client";
 
-import { Account, Client, Databases, Storage } from "appwrite";
+import { Account, Client, Storage, TablesDB } from "appwrite";
 import { APPWRITE_CONFIG, assertPublicAppwriteConfig } from "./config";
 
 let cachedClient: Client | null = null;
@@ -23,7 +23,7 @@ export function getBrowserServices() {
     return {
         client,
         account: new Account(client),
-        databases: new Databases(client),
+        tablesDB: new TablesDB(client),
         storage: new Storage(client),
     };
 }

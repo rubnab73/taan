@@ -1,5 +1,5 @@
 // SERVER-ONLY MODULE: never import this file from a Client Component.
-import { Account, Client, Databases, Storage } from "node-appwrite";
+import { Account, Client, Storage, TablesDB } from "node-appwrite";
 import { APPWRITE_CONFIG, assertPublicAppwriteConfig } from "./config";
 
 export function createSessionClient(sessionSecret: string) {
@@ -13,7 +13,7 @@ export function createSessionClient(sessionSecret: string) {
     return {
         client,
         account: new Account(client),
-        databases: new Databases(client),
+        tablesDB: new TablesDB(client),
         storage: new Storage(client),
     };
 }
@@ -36,7 +36,7 @@ export function createAdminClient() {
     return {
         client,
         account: new Account(client),
-        databases: new Databases(client),
+        tablesDB: new TablesDB(client),
         storage: new Storage(client),
     };
 }

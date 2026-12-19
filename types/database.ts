@@ -2,21 +2,21 @@ import type { Models } from "appwrite";
 
 export type TrackStatus = "draft" | "published";
 
-export type Profile = Models.Document & {
+export type Profile = Models.Row & {
     userId: string;
     displayName: string;
     avatarFileId?: string;
     createdAt: string;
 };
 
-export type Artist = Models.Document & {
+export type Artist = Models.Row & {
     name: string;
     bio?: string;
     imageFileId?: string;
     createdAt: string;
 };
 
-export type Album = Models.Document & {
+export type Album = Models.Row & {
     title: string;
     artistId: string;
     coverFileId?: string;
@@ -24,7 +24,7 @@ export type Album = Models.Document & {
     createdAt: string;
 };
 
-export type Track = Models.Document & {
+export type Track = Models.Row & {
     title: string;
     artistId: string;
     albumId?: string;
@@ -36,7 +36,7 @@ export type Track = Models.Document & {
     createdAt: string;
 };
 
-export type Playlist = Models.Document & {
+export type Playlist = Models.Row & {
     userId: string;
     name: string;
     description?: string;
@@ -46,20 +46,20 @@ export type Playlist = Models.Document & {
     updatedAt: string;
 };
 
-export type PlaylistTrack = Models.Document & {
+export type PlaylistTrack = Models.Row & {
     playlistId: string;
     trackId: string;
     position: number;
     addedAt: string;
 };
 
-export type Like = Models.Document & {
+export type Like = Models.Row & {
     userId: string;
     trackId: string;
     createdAt: string;
 };
 
-export type ListeningHistory = Models.Document & {
+export type ListeningHistory = Models.Row & {
     userId: string;
     trackId: string;
     playedAt: string;

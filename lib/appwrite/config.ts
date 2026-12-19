@@ -7,7 +7,7 @@ export const APPWRITE_CONFIG = {
         process.env.NEXT_PUBLIC_APPWRITE_ARTWORK_BUCKET_ID ?? "artwork",
 } as const;
 
-export const COLLECTIONS = {
+export const TABLES = {
     profiles: "profiles",
     artists: "artists",
     albums: "albums",
