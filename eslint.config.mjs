@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Astryx files:
+    "astryx-themes.ts",
+    "themes/taan/*.d.ts",
+    "themes/taan/*.js",
   ]),
 ]);
 
