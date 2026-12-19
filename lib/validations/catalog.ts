@@ -60,9 +60,35 @@ export const trackMetadataSchema = z.object({
     status: z.enum(["draft", "published"]).default("published"),
 });
 
+export const artistUpdateSchema = z.object({
+    id: z.string().trim().min(1),
+    name: z
+        .string()
+        .trim()
+        .min(1, "Artist name is required")
+        .max(120, "Artist name must be under 120 characters"),
+    bio: z
+        .string()
+        .trim()
+        .max(2000, "Bio must be under 2000 characters")
+        .optional(),
+});
+
+export const albumUpdateSchema = z.object({
+    id: z.string().trim().min(1),
+    title: z
+        .string()
+        .trim()
+        .min(1, "Album title is required")
+        .max(160, "Album title must be under 160 characters"),
+    artistId: z.string().trim().min(1, "Select an artist"),
+    releaseDate: z.string().trim().optional(),
+});
+
 export const trackUpdateSchema = z.object({
     id: z.string().trim().min(1),
-    title: z.string().trim().min(1).max(160),
+    title: z.string().trim().min(1, "Track title is required").max(160),
+    artistId: z.string().trim().min(1, "Select an artist"),
     albumId: z.string().trim().optional(),
     genre: z.string().trim().max(60).optional(),
     status: z.enum(["draft", "published"]),

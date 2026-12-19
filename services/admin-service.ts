@@ -118,21 +118,6 @@ export async function uploadTrackRequest(input: {
     return parseResponse(res);
 }
 
-export async function updateTrackRequest(input: {
-    id: string;
-    title: string;
-    albumId?: string;
-    genre?: string;
-    status: TrackStatus;
-}) {
-    const headers = await getAuthHeaders();
-    const res = await fetch("/api/admin/tracks", {
-        method: "PATCH",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-    });
-    return parseResponse(res);
-}
 
 export async function deleteTrackRequest(id: string) {
     const headers = await getAuthHeaders();
@@ -169,4 +154,76 @@ export function readAudioFileDuration(file: File): Promise<number> {
 
         audio.src = objectUrl;
     });
+}
+
+
+export async function updateArtistRequest(input: {
+    id: string;
+    name: string;
+    bio?: string;
+    image?: File | null;
+}) {
+    const headers = await getAuthHeaders();
+    const formData = new FormData();
+    formData.append("id", input.id);
+    formData.append("name", input.name);
+    if (input.bio) formData.append("bio", input.bio);
+    if (input.image) formData.append("image", input.image);
+
+    const res = await fetch("/api/admin/artists", {
+        method: "PATCH",
+        headers,
+        body: formData,
+    });
+    return parseResponse(res);
+}
+
+export async function updateAlbumRequest(input: {
+    id: string;
+    title: string;
+    artistId: string;
+    releaseDate?: string;
+    cover?: File | null;
+}) {
+    const headers = await getAuthHeaders();
+    const formData = new FormData();
+    formData.append("id", input.id);
+    formData.append("title", input.title);
+    formData.append("artistId", input.artistId);
+    if (input.releaseDate) formData.append("releaseDate", input.releaseDate);
+    if (input.cover) formData.append("cover", input.cover);
+
+    const res = await fetch("/api/admin/albums", {
+        method: "PATCH",
+        headers,
+        body: formData,
+    });
+    return parseResponse(res);
+}
+
+export async function updateTrackRequest(input: {
+    id: string;
+    title: string;
+    artistId: string;
+    albumId?: string;
+    genre?: string;
+    status: TrackStatus;
+    artwork?: File | null;
+}) {
+    const headers = await getAuthHeaders();
+    const formData = new FormData();
+    formData.append("id", input.id);
+    formData.append("title", input.title);
+    formData.append("artistId", input.artistId);
+    if (input.albumId) formData.append("albumId", input.albumId);
+    if (input.genre) formData.append("genre", input.genre);
+    formData.append("status", input.status);
+    if (input.artwork) formData.append("artwork", input.artwork);
+
+    const res = await fetch("/api/admin/tracks", {
+        method: "PATCH",
+        headers,
+        body: formData,
+    });
+    return parseResponse(res);
 }

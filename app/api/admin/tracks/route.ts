@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseBuffer } from "music-metadata";
 import { ID } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 import { requireAdmin } from "@/lib/appwrite/admin-guard";
@@ -65,6 +66,29 @@ export async function POST(request: Request) {
         }
 
         const audioBuffer = new Uint8Array(await audioEntry.arrayBuffer());
+
+        // If no manual artwork was uploaded, try extracting embedded cover art from the audio file
+        if (!uploadedArtworkId) {
+            try {
+                const metadata = await parseBuffer(audioBuffer, {
+                    mimeType: audioEntry.type || undefined,
+                    path: audioEntry.name,
+                });
+                const pic = metadata.common.picture?.[0];
+                if (pic && pic.data.byteLength > 0 && pic.data.byteLength <= 5 * 1024 * 1024) {
+                    const ext = pic.format === "image/png" ? "png" : pic.format === "image/webp" ? "webp" : "jpg";
+                    const artFile = await auth.ctx.admin.storage.createFile({
+                        bucketId: APPWRITE_CONFIG.artworkBucketId,
+                        fileId: ID.unique(),
+                        file: InputFile.fromBuffer(new Uint8Array(pic.data), `cover.${ext}`),
+                    });
+                    uploadedArtworkId = artFile.$id;
+                }
+            } catch (err) {
+                console.warn("Could not extract embedded cover art:", err);
+            }
+        }
+
         const audioFile = await auth.ctx.admin.storage.createFile({
             bucketId: APPWRITE_CONFIG.audioBucketId,
             fileId: ID.unique(),
@@ -121,13 +145,48 @@ export async function PATCH(request: Request) {
     if (!auth.ok) return auth.response;
 
     try {
-        const body = await request.json();
-        const parsed = trackUpdateSchema.safeParse(body);
+        const formData = await request.formData();
+        const parsed = trackUpdateSchema.safeParse({
+            id: String(formData.get("id") ?? ""),
+            title: String(formData.get("title") ?? ""),
+            artistId: String(formData.get("artistId") ?? ""),
+            albumId: String(formData.get("albumId") ?? "") || undefined,
+            genre: String(formData.get("genre") ?? "") || undefined,
+            status: String(formData.get("status") ?? "published"),
+        });
+
         if (!parsed.success) {
             return NextResponse.json(
                 { error: parsed.error.issues[0]?.message ?? "Invalid track update." },
                 { status: 400 }
             );
+        }
+
+        const existing = await auth.ctx.admin.tablesDB.getRow({
+            databaseId: APPWRITE_CONFIG.databaseId,
+            tableId: TABLES.tracks,
+            rowId: parsed.data.id,
+        });
+
+        let nextArtworkFileId =
+            typeof existing.artworkFileId === "string"
+                ? existing.artworkFileId
+                : undefined;
+        const oldArtworkFileId = nextArtworkFileId;
+
+        const artworkEntry = formData.get("artwork");
+        if (artworkEntry instanceof File && artworkEntry.size > 0) {
+            const imageError = validateImageFile(artworkEntry);
+            if (imageError) {
+                return NextResponse.json({ error: imageError }, { status: 400 });
+            }
+            const artBuffer = new Uint8Array(await artworkEntry.arrayBuffer());
+            const artFile = await auth.ctx.admin.storage.createFile({
+                bucketId: APPWRITE_CONFIG.artworkBucketId,
+                fileId: ID.unique(),
+                file: InputFile.fromBuffer(artBuffer, artworkEntry.name),
+            });
+            nextArtworkFileId = artFile.$id;
         }
 
         const track = await auth.ctx.admin.tablesDB.updateRow({
@@ -136,11 +195,22 @@ export async function PATCH(request: Request) {
             rowId: parsed.data.id,
             data: {
                 title: parsed.data.title,
-                albumId: parsed.data.albumId || null,
-                genre: parsed.data.genre || null,
+                artistId: parsed.data.artistId,
+                albumId: parsed.data.albumId ?? null,
+                genre: parsed.data.genre ?? "",
                 status: parsed.data.status,
+                artworkFileId: nextArtworkFileId ?? null,
             },
         });
+
+        if (oldArtworkFileId && nextArtworkFileId !== oldArtworkFileId) {
+            await auth.ctx.admin.storage
+                .deleteFile({
+                    bucketId: APPWRITE_CONFIG.artworkBucketId,
+                    fileId: oldArtworkFileId,
+                })
+                .catch(() => undefined);
+        }
 
         return NextResponse.json({ track });
     } catch (error) {
