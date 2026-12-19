@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { useAuth } from "@/components/providers/auth-provider";
 import { GlobalPlayer } from "@/components/player/global-player";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -32,6 +36,14 @@ type TaanShellProps = {
 export function TaanShell({ children }: TaanShellProps) {
     const pathname = usePathname();
 
+    const router = useRouter();
+    const { user, profile, logout } = useAuth();
+
+    const handleLogout = async () => {
+        await logout();
+        router.push("/login");
+    };
+
     const sideNav = (
         <SideNav
             collapsible
@@ -47,7 +59,7 @@ export function TaanShell({ children }: TaanShellProps) {
             footer={
                 <SideNavSection title="Account" isHeaderHidden>
                     <SideNavItem
-                        label="Profile"
+                        label={user ? profile?.displayName || user.name || "Profile" : "Profile"}
                         href="/profile"
                         as={Link}
                         icon={<User size={18} />}
@@ -60,13 +72,21 @@ export function TaanShell({ children }: TaanShellProps) {
                         icon={<ShieldCheck size={18} />}
                         isSelected={pathname.startsWith("/admin")}
                     />
-                    <SideNavItem
-                        label="Sign in"
-                        href="/login"
-                        as={Link}
-                        icon={<LogIn size={18} />}
-                        isSelected={pathname === "/login"}
-                    />
+                    {user ? (
+                        <SideNavItem
+                            label="Sign out"
+                            icon={<LogOut size={18} />}
+                            onClick={handleLogout}
+                        />
+                    ) : (
+                        <SideNavItem
+                            label="Sign in"
+                            href="/login"
+                            as={Link}
+                            icon={<LogIn size={18} />}
+                            isSelected={pathname === "/login"}
+                        />
+                    )}
                 </SideNavSection>
             }
         >
