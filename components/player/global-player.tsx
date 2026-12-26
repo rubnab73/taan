@@ -1,7 +1,5 @@
 "use client";
 
-import { LikeButton } from "@/components/music/like-button";
-import { useEffect, useRef } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { HStack } from "@astryxdesign/core/HStack";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -20,12 +18,12 @@ import {
     Volume2,
     VolumeX,
 } from "lucide-react";
+import { LikeButton } from "@/components/music/like-button";
+import { restartAudio, seekAudio } from "@/components/player/audio-engine";
 import { formatDuration } from "@/lib/utils/format";
 import { usePlayerStore } from "@/stores/player-store";
 
 export function GlobalPlayer() {
-    const audioRef = useRef<HTMLAudioElement | null>(null);
-
     const currentTrack = usePlayerStore((s) => s.currentTrack);
     const isPlaying = usePlayerStore((s) => s.isPlaying);
     const currentTime = usePlayerStore((s) => s.currentTime);
@@ -36,9 +34,7 @@ export function GlobalPlayer() {
     const repeatMode = usePlayerStore((s) => s.repeatMode);
 
     const togglePlay = usePlayerStore((s) => s.togglePlay);
-    const setIsPlaying = usePlayerStore((s) => s.setIsPlaying);
     const setCurrentTime = usePlayerStore((s) => s.setCurrentTime);
-    const setDuration = usePlayerStore((s) => s.setDuration);
     const setVolume = usePlayerStore((s) => s.setVolume);
     const toggleMute = usePlayerStore((s) => s.toggleMute);
     const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
@@ -46,56 +42,9 @@ export function GlobalPlayer() {
     const playNext = usePlayerStore((s) => s.playNext);
     const playPrevious = usePlayerStore((s) => s.playPrevious);
 
-    // Load source and sync play/pause in one effect (prevents AbortError race)
-    useEffect(() => {
-        const audio = audioRef.current;
-        if (!audio) return;
-
-        if (!currentTrack) {
-            audio.pause();
-            audio.removeAttribute("src");
-            audio.load();
-            return;
-        }
-
-        const resolvedUrl = new URL(
-            currentTrack.audioUrl,
-            window.location.origin
-        ).href;
-
-        if (audio.src !== resolvedUrl) {
-            audio.src = resolvedUrl;
-        }
-
-        if (isPlaying) {
-            const playPromise = audio.play();
-            if (playPromise !== undefined) {
-                playPromise.catch((err: unknown) => {
-                    if (err instanceof DOMException && err.name === "AbortError") {
-                        return;
-                    }
-                    console.error("Audio playback failed:", err);
-                    setIsPlaying(false);
-                });
-            }
-        } else {
-            audio.pause();
-        }
-    }, [currentTrack, isPlaying, setIsPlaying]);
-
-    // Sync volume & mute
-    useEffect(() => {
-        const audio = audioRef.current;
-        if (!audio) return;
-        audio.volume = isMuted ? 0 : volume;
-    }, [volume, isMuted]);
-
     const handleSeek = (value: number | [number, number]) => {
         if (typeof value !== "number") return;
-        const audio = audioRef.current;
-        if (audio) {
-            audio.currentTime = value;
-        }
+        seekAudio(value);
         setCurrentTime(value);
     };
 
@@ -105,22 +54,12 @@ export function GlobalPlayer() {
     };
 
     const handlePrevious = () => {
-        const audio = audioRef.current;
-        if (audio && currentTime > 3) {
-            audio.currentTime = 0;
+        if (currentTime > 3) {
+            restartAudio();
             setCurrentTime(0);
             return;
         }
         playPrevious();
-    };
-
-    const handleEnded = () => {
-        if (repeatMode === "one" && audioRef.current) {
-            audioRef.current.currentTime = 0;
-            audioRef.current.play().catch(() => setIsPlaying(false));
-            return;
-        }
-        playNext();
     };
 
     const hasTrack = Boolean(currentTrack);
@@ -140,22 +79,6 @@ export function GlobalPlayer() {
             width="100%"
             className="min-w-0"
         >
-            <audio
-                ref={audioRef}
-                preload="metadata"
-                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                onLoadedMetadata={(e) => {
-                    if (Number.isFinite(e.currentTarget.duration)) {
-                        setDuration(e.currentTarget.duration);
-                    }
-                }}
-                onEnded={handleEnded}
-                onError={(e) => {
-                    console.error("Audio element error:", e.currentTarget.error);
-                    setIsPlaying(false);
-                }}
-            />
-
             {/* Left: Now Playing */}
             <HStack gap={3} vAlign="center" className="min-w-0 flex-1">
                 {currentTrack ? (

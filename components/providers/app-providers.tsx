@@ -1,9 +1,12 @@
 "use client";
 
-import { AuthProvider } from "@/components/providers/auth-provider";
 import { useState, type ReactNode } from "react";
+import NextLink from "next/link";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme } from "@astryxdesign/core/theme";
+import { AudioEngine } from "@/components/player/audio-engine";
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { taanTheme } from "@/themes/taan/taan";
 
 type AppProvidersProps = {
@@ -26,7 +29,12 @@ export function AppProviders({ children }: AppProvidersProps) {
     return (
         <QueryClientProvider client={queryClient}>
             <Theme theme={taanTheme} mode="dark">
-                <AuthProvider>{children}</AuthProvider>
+                <LinkProvider component={NextLink}>
+                    <AuthProvider>
+                        {children}
+                        <AudioEngine />
+                    </AuthProvider>
+                </LinkProvider>
             </Theme>
         </QueryClientProvider>
     );
